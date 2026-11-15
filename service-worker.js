@@ -1,6 +1,6 @@
 /* shift-calendar PWA – Service Worker (方案一：no-cors → cache-first) */
 
-const VERSION = 'v4'; // 修改 SW 时递增
+const VERSION = '20261116'; // 修改 SW 时递增
 const APP_CACHE = `app-${VERSION}`;
 const CDN_CACHE = `cdn-${VERSION}`;
 
@@ -26,7 +26,9 @@ const CDN_PRECACHE = [
   'https://cdn.anssl.cn/bootstrap/css/bootstrap.min.css',
   'https://cdn.anssl.cn/bootstrap-icons/font/bootstrap-icons.min.css',
   'https://cdn.anssl.cn/bootstrap/js/bootstrap.bundle.min.js',
-  'https://cdn.anssl.cn/fullcalendar-6.1.20/index.global.min.js'
+  'https://cdn.anssl.cn/fullcalendar-6.1.20/index.global.min.js',
+  'https://cdn.staticfile.org/lunar-javascript/1.7.8/lunar.min.js'
+
 ];
 
 /* ======================
