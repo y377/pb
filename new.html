@@ -49,7 +49,7 @@
 
       --radius: 16px;
     }
-    html[data-bs-theme="dark"] { color-scheme: dark; }
+    html[data-bs-theme="dark"] { color-scheme: dark; --accent: #0f766e; } /* 暗色模式顶栏绿压暗一档：不那么亮但仍看得见 */
 
     html { overscroll-behavior-y: none; } /* 关掉滚动边缘回弹/链式滚动，减少滑动抖动感 */
     #calWrap { touch-action: pan-y; } /* 纵向滚动交还浏览器原生，横向滑动归换月手势 */
@@ -64,7 +64,7 @@
 
     /* ========== 顶栏 ========== */
     .topbar {
-      position: sticky; top: 0; z-index: 50;
+      position: static; /* 顶栏随页面滚走；周几表头改浮动吸顶，下滑时仍对得上列 */
       background: var(--accent);
       color: var(--accent-contrast);
       padding: calc(8px + env(safe-area-inset-top)) 10px 10px;
@@ -106,8 +106,10 @@
     .cal-card {
       background: var(--surface);
       padding: 0; /* 无边框通栏：网格直接贴到屏幕两边 */
-      overflow: hidden;
     }
+    /* 放开 FC 内部滚动容器与卡片裁剪：让整页滚动接管，周几表头才能对窗口浮动吸顶 */
+    .fc .fc-scroller,
+    .fc .fc-view-harness { overflow: visible !important; height: auto !important; }
 
     /* ========== FullCalendar 皮肤 ========== */
     #calendar, #calendar .fc, #calendar .fc-view-harness { width: 100% !important; }
@@ -125,7 +127,11 @@
     }
     .fc .fc-scrollgrid { border: none; } /* 外框线交给卡片，避免两条平行细线 */
     .fc-theme-standard td, .fc-theme-standard th { border-color: var(--line); }
-    .fc-col-header-cell { padding: 5px 0 4px; }
+    .fc-col-header-cell {
+      padding: 5px 0 4px;
+      position: sticky; top: 0; z-index: 30;
+      background: var(--surface); /* 浮动吸顶：下滑看后面几行时周几始终可见 */
+    }
     .fc-col-header-cell-cushion {
       font-size: 0.875rem; font-weight: 600; letter-spacing: 1px;
       color: var(--muted); text-decoration: none;
@@ -671,7 +677,7 @@
         }
         // 同步状态栏颜色（PWA standalone 下 Chrome 读取 meta theme-color）
         const meta = document.querySelector('meta[name="theme-color"]');
-        if (meta) meta.content = real === "dark" ? "#0b1020" : "#0d9488";
+        if (meta) meta.content = real === "dark" ? "#0f766e" : "#0d9488"; /* 暗色状态栏跟顶栏同色深绿，不再发黑 */
       };
 
       setTheme(getStoredTheme() || "auto");
@@ -691,7 +697,7 @@
   <script>
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", async () => {
-        await navigator.serviceWorker.register("/service-worker.js?v=20261225c");
+        await navigator.serviceWorker.register("/service-worker.js?v=20261225d");
         if (!navigator.serviceWorker.controller) {
           navigator.serviceWorker.addEventListener("controllerchange", () => window.location.reload());
         }
