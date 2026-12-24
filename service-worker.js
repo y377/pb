@@ -1,13 +1,12 @@
-/* shift-calendar PWA – Service Worker (方案一：no-cors → cache-first) */
+/* shift-calendar PWA – Service Worker（自托管依赖，完整离线） */
 
-const VERSION = '20261116'; // 修改 SW 时递增
+const VERSION = '20261224'; // 修改 SW 时递增
 const APP_CACHE = `app-${VERSION}`;
-const CDN_CACHE = `cdn-${VERSION}`;
 
 /* ======================
-   App Shell（同源）
+   核心壳（必须全部成功，否则安装失败）
 ====================== */
-const APP_SHELL = [
+const CORE_SHELL = [
   '/',
   '/index.html',
   '/manifest.webmanifest',
@@ -19,16 +18,20 @@ const APP_SHELL = [
 ];
 
 /* ======================
-   CDN 预缓存（跨域）
-   使用 no-cors → opaque
+   附加预缓存（失败不阻断安装）
+   注意：字体 URL 带 ?anssl 查询串，必须原样预缓存
 ====================== */
-const CDN_PRECACHE = [
-  'https://cdn.anssl.cn/bootstrap/css/bootstrap.min.css',
-  'https://cdn.anssl.cn/bootstrap-icons/font/bootstrap-icons.min.css',
-  'https://cdn.anssl.cn/bootstrap/js/bootstrap.bundle.min.js',
-  'https://cdn.anssl.cn/fullcalendar-6.1.20/index.global.min.js',
-  'https://cdn.staticfile.org/lunar-javascript/1.7.8/lunar.min.js'
-
+const EXTRA_PRECACHE = [
+  '/a.html',
+  '/b.html',
+  '/vendor/bootstrap/css/bootstrap.min.css',
+  '/vendor/bootstrap/js/bootstrap.bundle.min.js',
+  '/vendor/bootstrap-icons/font/bootstrap-icons.min.css',
+  '/vendor/bootstrap-icons/font/fonts/bootstrap-icons.woff2?anssl',
+  '/vendor/bootstrap-icons/font/fonts/bootstrap-icons.woff?anssl',
+  '/vendor/fullcalendar/index.global.min.js',
+  '/vendor/lunar/lunar-1.7.8.min.js',
+  '/vendor/lunar/lunar-1.7.7.js'
 ];
 
 /* ======================
@@ -36,23 +39,22 @@ const CDN_PRECACHE = [
 ====================== */
 self.addEventListener('install', (event) => {
   event.waitUntil((async () => {
-    // App Shell
-    const appCache = await caches.open(APP_CACHE);
-    await appCache.addAll(APP_SHELL);
-
-    // CDN 资源（no-cors，只缓存，不解析）
-    const cdnCache = await caches.open(CDN_CACHE);
-    await Promise.allSettled(
-      CDN_PRECACHE.map(async (url) => {
-        try {
-          const req = new Request(url, { mode: 'no-cors' });
-          const res = await fetch(req);
-          await cdnCache.put(req, res);
-        } catch (_) {
-          // CDN 失败不阻断 install
-        }
+    const cache = await caches.open(APP_CACHE);
+    // 核心壳：任何一个失败都让安装失败，避免装出半残缓存
+    await cache.addAll(CORE_SHELL);
+    // 附加资源：逐个缓存，失败只记录
+    const results = await Promise.allSettled(
+      EXTRA_PRECACHE.map(async (url) => {
+        const res = await fetch(url);
+        if (!res.ok) throw new Error(`${url} -> ${res.status}`);
+        await cache.put(url, res);
       })
     );
+    results.forEach((r, i) => {
+      if (r.status === 'rejected') {
+        console.warn('[sw] precache failed:', EXTRA_PRECACHE[i], r.reason);
+      }
+    });
   })());
 
   self.skipWaiting();
@@ -66,7 +68,7 @@ self.addEventListener('activate', (event) => {
     const keys = await caches.keys();
     await Promise.all(
       keys.map((key) => {
-        if (![APP_CACHE, CDN_CACHE].includes(key)) {
+        if (key !== APP_CACHE) {
           return caches.delete(key);
         }
         return null;
@@ -77,70 +79,50 @@ self.addEventListener('activate', (event) => {
 });
 
 /* ======================
-   工具函数
-====================== */
-async function cacheFirst(req, cacheName) {
-  const cache = await caches.open(cacheName);
-  const cached = await cache.match(req);
-  if (cached) return cached;
-
-  const res = await fetch(req);
-  await cache.put(req, res.clone());
-  return res;
-}
-
-async function cacheFirstNoCors(req, cacheName) {
-  const cache = await caches.open(cacheName);
-  const cached = await cache.match(req);
-  if (cached) return cached;
-
-  // 保持 no-cors 语义
-  const res = await fetch(req);
-  return res;
-}
-
-/* ======================
    fetch
 ====================== */
 self.addEventListener('fetch', (event) => {
   const req = event.request;
+  if (req.method !== 'GET') return;
+
   const url = new URL(req.url);
 
-  /* ---- 页面导航 ---- */
+  /* ---- 页面导航：网络优先，离线回退到已缓存页面 ---- */
   if (req.mode === 'navigate') {
     event.respondWith((async () => {
       try {
         const fresh = await fetch(req);
         const cache = await caches.open(APP_CACHE);
-        await cache.put('/index.html', fresh.clone());
+        await cache.put(req, fresh.clone());
         return fresh;
       } catch {
         const cache = await caches.open(APP_CACHE);
         return (
+          (await cache.match(req)) ||
           (await cache.match('/index.html')) ||
-          new Response('Offline', { status: 503 })
+          new Response('Offline', { status: 503, headers: { 'Content-Type': 'text/plain; charset=utf-8' } })
         );
       }
     })());
     return;
   }
 
-  // 只处理 GET
-  if (req.method !== 'GET') return;
-
-  /* ---- 同源资源 ---- */
+  /* ---- 同源资源：缓存优先 ---- */
   if (url.origin === self.location.origin) {
-    event.respondWith(cacheFirst(req, APP_CACHE));
-    return;
+    event.respondWith((async () => {
+      const cache = await caches.open(APP_CACHE);
+      const cached = await cache.match(req);
+      if (cached) return cached;
+
+      try {
+        const res = await fetch(req);
+        if (res.ok) await cache.put(req, res.clone());
+        return res;
+      } catch {
+        return new Response('', { status: 503, statusText: 'Offline' });
+      }
+    })());
   }
 
-  /* ---- 跨域静态资源（no-cors）---- */
-  const isAsset = ['script', 'style', 'font', 'image'].includes(req.destination);
-
-  if (isAsset && req.mode === 'no-cors') {
-    event.respondWith(cacheFirstNoCors(req, CDN_CACHE));
-    return;
-  }
-
-  // 其他请求：直连网络
+  /* ---- 其他请求（理论上已无外部依赖）：直连网络 ---- */
 });
