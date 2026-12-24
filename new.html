@@ -67,28 +67,25 @@
       position: sticky; top: 0; z-index: 50;
       background: var(--accent);
       color: var(--accent-contrast);
-      padding: calc(8px + env(safe-area-inset-top)) 14px 10px;
+      padding: calc(8px + env(safe-area-inset-top)) 10px 10px;
       border-radius: 0 0 20px 20px;
       box-shadow: 0 4px 18px rgba(13, 148, 136, 0.28);
     }
-    .tb-row { display: flex; align-items: center; gap: 8px; }
-    .tb-row1 { justify-content: space-between; }
-    .brand { font-size: 1.125rem; font-weight: 700; display: flex; align-items: center; gap: 7px; }
-    .brand .bi { font-size: 1.25rem; }
-    .today-label { font-size: 0.875rem; opacity: 0.85; margin-inline-start: auto; margin-inline-end: 4px; }
+    .tb-row { display: flex; align-items: center; gap: 6px; }
+    .today-label { font-size: 0.875rem; opacity: 0.85; }
     .icon-btn {
       border: 0; background: rgba(255, 255, 255, 0.14); color: #fff;
-      width: 36px; height: 36px; border-radius: 12px;
+      width: 32px; height: 32px; border-radius: 10px;
       display: inline-flex; align-items: center; justify-content: center;
       font-size: 16px; cursor: pointer; transition: background 0.15s ease, transform 0.1s ease;
     }
     .icon-btn:active { transform: scale(0.92); background: rgba(255, 255, 255, 0.26); }
 
-    .tb-row2 { justify-content: space-between; margin-top: 10px; }
     .month-title { font-size: 1.125rem; font-weight: 700; letter-spacing: 0.5px; }
     .today-pill {
       border: 0; background: rgba(255, 255, 255, 0.16); color: #fff;
-      font-size: 0.875rem; font-weight: 600; padding: 7px 14px; border-radius: 999px; cursor: pointer;
+      font-size: 0.875rem; font-weight: 600; padding: 6px 10px; border-radius: 999px; cursor: pointer;
+      margin-inline-start: auto;
     }
     .today-pill:active { background: rgba(255, 255, 255, 0.3); }
 
@@ -105,13 +102,13 @@
     .group-select option { color: #101828; background: #fff; }
 
     /* ========== 主体 ========== */
-    main { padding: 10px 8px calc(20px + env(safe-area-inset-bottom)); }
+    main { padding: 6px 6px calc(10px + env(safe-area-inset-bottom)); }
 
     .cal-card {
       background: var(--surface);
       border: 1px solid var(--line);
       border-radius: var(--radius);
-      padding: 6px 4px 10px;
+      padding: 0; /* 网格贴齐卡片边：四周只留一条干净边线，去掉双细线 */
       box-shadow: 0 2px 12px rgba(16, 24, 40, 0.05);
       overflow: hidden;
     }
@@ -130,9 +127,9 @@
       --fc-neutral-bg-color: var(--surface-2);
       font-size: 13px;
     }
-    .fc .fc-scrollgrid { border-color: var(--line); }
+    .fc .fc-scrollgrid { border: none; } /* 外框线交给卡片，避免两条平行细线 */
     .fc-theme-standard td, .fc-theme-standard th { border-color: var(--line); }
-    .fc-col-header-cell { padding: 7px 0 5px; }
+    .fc-col-header-cell { padding: 5px 0 4px; }
     .fc-col-header-cell-cushion {
       font-size: 0.875rem; font-weight: 600; letter-spacing: 1px;
       color: var(--muted); text-decoration: none;
@@ -143,8 +140,10 @@
     .day-top-inner {
       display: flex; flex-direction: column; align-items: center;
       width: 100%; gap: 1px;
-      padding-top: 18px; /* 给右上角法定角标留出独立横带，避免压住日期数字 */
+      padding-top: 4px;
     }
+    /* 只有带法定角标的行才抬高日期数字，给角标留横带；其余行保持紧凑 */
+    .fc-daygrid-day:has(.legal-badge) .day-top-inner { padding-top: 18px; }
     /* 法定节假日角标（三倍加班费当天） */
     .fc-daygrid-day { position: relative; }
     .legal-badge {
@@ -191,7 +190,7 @@
     .pill-day { background: var(--day-bg); color: var(--day-fg); }
     .pill-night { background: var(--night-bg); color: var(--night-fg); }
     .pill-rest { background: var(--rest-bg); color: var(--rest-fg); }
-    .fc-daygrid-day-frame { min-height: 88px; }
+    .fc-daygrid-day-frame { min-height: 74px; }
 
     /* ========== 日详情弹窗（原生 dialog） ========== */
     dialog#dayDialog {
@@ -244,9 +243,12 @@
 <body>
   <div class="app">
     <header class="topbar">
-      <div class="tb-row tb-row1">
-        <div class="brand" aria-hidden="true"><i class="bi bi-calendar3"></i></div>
-        <div class="today-label" id="todayLabel"></div>
+      <div class="tb-row">
+        <button class="icon-btn" id="prevMonth" type="button" aria-label="上月"><i class="bi bi-chevron-left"></i></button>
+        <div class="month-title" id="monthTitle">――</div>
+        <button class="icon-btn" id="nextMonth" type="button" aria-label="下月"><i class="bi bi-chevron-right"></i></button>
+        <div class="today-label" id="todayLabel" hidden></div>
+        <button class="today-pill" id="todayBtn" type="button">今天</button>
         <select class="group-select" id="shiftGroup" aria-label="班次组选择">
           <option value="A">A班</option>
           <option value="B">B班</option>
@@ -256,12 +258,6 @@
         <button class="icon-btn" id="themeToggle" type="button" aria-label="切换主题">
           <i class="bi bi-circle-half" id="themeIcon"></i>
         </button>
-      </div>
-      <div class="tb-row tb-row2">
-        <button class="icon-btn" id="prevMonth" type="button" aria-label="上月"><i class="bi bi-chevron-left"></i></button>
-        <div class="month-title" id="monthTitle">――</div>
-        <button class="icon-btn" id="nextMonth" type="button" aria-label="下月"><i class="bi bi-chevron-right"></i></button>
-        <button class="today-pill" id="todayBtn" type="button">今天</button>
       </div>
     </header>
 
