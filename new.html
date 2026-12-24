@@ -626,49 +626,43 @@
       }
 
       // 移动端左右滑动换月
-      // 注意：不能只听 touchstart/touchend。手指带一点竖向分量时浏览器会先把
-      // 手势接管成竖向滚动并吞掉 touchend（真机上表现为“滑不走”）。
-      // 这里在 touchmove 里判定横向意图后立即 preventDefault 锁住手势，
-      // 并在 touchcancel 时用最后位移补判，保证换月手势不丢。
+      // 两个真机坑都在这处理：
+      // 1. 握持时掌缘/拇指根误触屏幕会产生多余触点，不能因此毁掉手势：
+      //    每个触点独立记起点，抬起时只判抬起的那个触点自己；
+      // 2. 拇指滑往往斜（竖向分量大），浏览器还可能把手势接管成竖滚吞掉
+      //    touchend：touchmove 里见横向位移占优就 preventDefault 锁手势，
+      //    判定改为“横向位移占优”而非固定竖向阈值，touchcancel 也补判。
       #setupSwipe() {
         const el = document.getElementById("calWrap");
-        let sx = 0, sy = 0, tracking = false, horiz = false, lastDx = 0, lastDy = 0;
+        const starts = new Map();
+        const isSwipe = (dx, dy) => Math.abs(dx) > 55 && Math.abs(dy) <= Math.abs(dx);
         el.addEventListener("touchstart", (e) => {
-          if (e.touches.length !== 1) { tracking = false; return; }
-          tracking = true; horiz = false;
-          lastDx = 0; lastDy = 0;
-          sx = e.touches[0].clientX; sy = e.touches[0].clientY;
+          for (const t of e.changedTouches) starts.set(t.identifier, { x: t.clientX, y: t.clientY });
         }, { passive: true });
         el.addEventListener("touchmove", (e) => {
-          if (!tracking || e.touches.length !== 1) return;
-          const dx = e.touches[0].clientX - sx;
-          const dy = e.touches[0].clientY - sy;
-          lastDx = dx; lastDy = dy;
-          if (!horiz && Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy)) horiz = true;
-          if (horiz) e.preventDefault(); // 非 passive 才生效：横向意图一旦成立就锁住，防浏览器转滚动吞手势
+          for (const t of e.touches) {
+            const s = starts.get(t.identifier);
+            if (!s) continue;
+            const dx = t.clientX - s.x, dy = t.clientY - s.y;
+            // 任一触点横向占优即锁手势（非 passive 才能 preventDefault）
+            if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy)) { e.preventDefault(); break; }
+          }
         }, { passive: false });
-        const finish = (t) => {
-          if (!tracking || !t) { tracking = false; return; }
-          tracking = false;
-          const dx = t.clientX - sx;
-          const dy = t.clientY - sy;
-          if (Math.abs(dx) > 55 && Math.abs(dy) < 45) {
-            if (dx > 0) this.#calendar?.prev();
-            else this.#calendar?.next();
+        const finish = (e) => {
+          for (const t of e.changedTouches) {
+            const s = starts.get(t.identifier);
+            starts.delete(t.identifier);
+            if (!s) continue;
+            const dx = t.clientX - s.x, dy = t.clientY - s.y;
+            if (isSwipe(dx, dy)) {
+              if (dx > 0) this.#calendar?.prev();
+              else this.#calendar?.next();
+              break; // 一次手势只换一个月份
+            }
           }
-          horiz = false;
         };
-        el.addEventListener("touchend", (e) => finish(e.changedTouches[0]), { passive: true });
-        el.addEventListener("touchcancel", (e) => {
-          // 手势被浏览器接管（竖向滚动）时 touchend 不来；横向意图已成立的补判换月
-          const dx = lastDx, dy = lastDy;
-          tracking = false;
-          if (horiz && Math.abs(dx) > 55 && Math.abs(dy) < 45) {
-            if (dx > 0) this.#calendar?.prev();
-            else this.#calendar?.next();
-          }
-          horiz = false;
-        }, { passive: true });
+        el.addEventListener("touchend", finish, { passive: true });
+        el.addEventListener("touchcancel", finish, { passive: true });
       }
     }
 
@@ -720,7 +714,7 @@
   <script>
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", async () => {
-        await navigator.serviceWorker.register("/service-worker.js?v=20261225e");
+        await navigator.serviceWorker.register("/service-worker.js?v=20261225f");
         if (!navigator.serviceWorker.controller) {
           navigator.serviceWorker.addEventListener("controllerchange", () => window.location.reload());
         }
