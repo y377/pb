@@ -68,8 +68,7 @@
       background: var(--accent);
       color: var(--accent-contrast);
       padding: calc(8px + env(safe-area-inset-top)) 10px 10px;
-      border-radius: 0 0 20px 20px;
-      box-shadow: 0 4px 18px rgba(13, 148, 136, 0.28);
+      box-shadow: 0 4px 18px rgba(13, 148, 136, 0.28); /* 通栏直边，不再收圆角（收圆角在顶屏上看着悬空不自然） */
     }
     .tb-row { display: flex; align-items: center; gap: 6px; }
     .today-label { font-size: 0.875rem; opacity: 0.85; }
