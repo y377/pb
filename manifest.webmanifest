@@ -1,7 +1,7 @@
 {
   "name": "班表",
   "short_name": "班表",
-  "start_url": "/",
+  "start_url": "/new.html",
   "scope": "/",
   "display": "standalone",
   "background_color": "#f8fafc",

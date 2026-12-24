@@ -72,9 +72,9 @@
     }
     .tb-row { display: flex; align-items: center; gap: 8px; }
     .tb-row1 { justify-content: space-between; }
-    .brand { font-size: 17px; font-weight: 700; letter-spacing: 1px; display: flex; align-items: center; gap: 7px; }
-    .brand .bi { font-size: 18px; }
-    .today-label { font-size: 12px; opacity: 0.85; margin-inline-start: auto; margin-inline-end: 4px; }
+    .brand { font-size: 1.125rem; font-weight: 700; display: flex; align-items: center; gap: 7px; }
+    .brand .bi { font-size: 1.25rem; }
+    .today-label { font-size: 0.875rem; opacity: 0.85; margin-inline-start: auto; margin-inline-end: 4px; }
     .icon-btn {
       border: 0; background: rgba(255, 255, 255, 0.14); color: #fff;
       width: 36px; height: 36px; border-radius: 12px;
@@ -84,39 +84,27 @@
     .icon-btn:active { transform: scale(0.92); background: rgba(255, 255, 255, 0.26); }
 
     .tb-row2 { justify-content: space-between; margin-top: 10px; }
-    .month-title { font-size: 18px; font-weight: 700; letter-spacing: 0.5px; }
+    .month-title { font-size: 1.125rem; font-weight: 700; letter-spacing: 0.5px; }
     .today-pill {
       border: 0; background: rgba(255, 255, 255, 0.16); color: #fff;
-      font-size: 12.5px; font-weight: 600; padding: 6px 14px; border-radius: 999px; cursor: pointer;
+      font-size: 0.875rem; font-weight: 600; padding: 7px 14px; border-radius: 999px; cursor: pointer;
     }
     .today-pill:active { background: rgba(255, 255, 255, 0.3); }
 
-    /* 班次组分段控件 */
-    .seg {
-      display: flex; margin-top: 12px;
-      background: rgba(255, 255, 255, 0.14);
-      border-radius: 12px; padding: 3px; gap: 3px;
+    /* 班次组：小号原生选择器（系统弹层选择，防误触改状态） */
+    .group-select {
+      appearance: none; -webkit-appearance: none;
+      background: rgba(255, 255, 255, 0.16); color: #fff;
+      border: 0; border-radius: 10px;
+      font-size: 0.875rem; font-weight: 600; padding: 7px 24px 7px 12px;
+      cursor: pointer;
+      background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='white'><path d='M8 11L3 6h10z'/></svg>");
+      background-repeat: no-repeat; background-position: right 6px center; background-size: 10px;
     }
-    .seg button {
-      flex: 1; border: 0; background: transparent; color: rgba(255, 255, 255, 0.82);
-      font-size: 13.5px; font-weight: 600; padding: 7px 0; border-radius: 9px; cursor: pointer;
-      transition: all 0.15s ease;
-    }
-    .seg button.active { background: #fff; color: var(--accent-deep); box-shadow: 0 1px 4px rgba(0, 0, 0, 0.15); }
+    .group-select option { color: #101828; background: #fff; }
 
     /* ========== 主体 ========== */
     main { padding: 12px 12px calc(20px + env(safe-area-inset-bottom)); }
-
-    .legend { display: flex; gap: 8px; flex-wrap: wrap; margin: 2px 2px 10px; }
-    .chip {
-      display: inline-flex; align-items: center; gap: 5px;
-      font-size: 11.5px; font-weight: 600; padding: 4px 10px; border-radius: 999px;
-    }
-    .chip .bi { font-size: 12px; }
-    .chip-day { background: var(--day-bg); color: var(--day-fg); }
-    .chip-night { background: var(--night-bg); color: var(--night-fg); }
-    .chip-rest { background: var(--rest-bg); color: var(--rest-fg); }
-    .chip small { font-weight: 400; opacity: 0.75; }
 
     .cal-card {
       background: var(--surface);
@@ -145,26 +133,39 @@
     .fc-theme-standard td, .fc-theme-standard th { border-color: var(--line); }
     .fc-col-header-cell { padding: 7px 0 5px; }
     .fc-col-header-cell-cushion {
-      font-size: 12px; font-weight: 600; letter-spacing: 1px;
+      font-size: 0.875rem; font-weight: 600; letter-spacing: 1px;
       color: var(--muted); text-decoration: none;
     }
     .fc-col-header-cell.weekend .fc-col-header-cell-cushion { color: var(--weekend); }
 
-    .day-top-inner { display: flex; flex-direction: column; align-items: center; width: 100%; }
+    /* 格子顶部：日期 + 农历竖排居中（与旧页同口径，字号用 rem 跟随系统） */
+    .day-top-inner {
+      display: flex; flex-direction: column; align-items: center;
+      width: 100%; gap: 1px;
+    }
+    /* 法定节假日角标（三倍加班费当天） */
+    .fc-daygrid-day { position: relative; }
+    .legal-badge {
+      position: absolute; top: 3px; right: 4px;
+      background: #dc2626; color: #fff;
+      font-size: 0.6875rem; font-weight: 700; line-height: 1.4;
+      padding: 0 3px; border-radius: 5px;
+      pointer-events: none;
+    }
+    html[data-bs-theme="dark"] .legal-badge { background: #ef4444; }
     .fc-daygrid-day { background: transparent !important; }
     .fc-day-other .fc-daygrid-day-number, .fc-day-other .lunar-sub { opacity: 0.42; }
     /* FC 自带的外层 <a>：只当容器，圆形芯片在内层 .day-num-chip */
     .fc-daygrid-day-number {
       display: block; width: 100%; margin: 0; padding: 3px 0 0;
       color: var(--text); text-decoration: none;
-      font-size: 13.5px; font-weight: 600;
+      font-size: 1rem; font-weight: 600;
     }
     .day-num-chip {
-      display: block; width: 24px; height: 24px; line-height: 24px; margin: 0 auto;
-      border-radius: 999px; text-align: center; font-weight: 600;
-      transition: transform 0.15s ease;
+      display: inline-block; min-width: 26px; height: 26px; line-height: 26px;
+      border-radius: 999px; text-align: center; font-weight: 600; font-size: 1rem;
     }
-    .lunar-sub { font-size: 9.5px; line-height: 1.25; margin-top: 1px; text-align: center; color: var(--muted); }
+    .lunar-sub { font-size: 0.875rem; line-height: 1.25; text-align: center; color: var(--muted); white-space: nowrap; }
     .lunar-sub.is-festival { color: var(--weekend); font-weight: 600; }
     .lunar-sub.is-work { color: var(--accent-deep); font-weight: 600; }
 
@@ -181,15 +182,15 @@
     .fc-event { border: 0 !important; background: transparent !important; box-shadow: none !important; }
     .pill {
       display: flex; align-items: center; justify-content: center; gap: 3px;
-      margin: 3px 3px 1px; padding: 2px 4px; border-radius: 999px;
-      font-size: 10.5px; font-weight: 700; line-height: 1.5;
+      margin: 3px 2px 0; padding: 2px 4px; border-radius: 999px;
+      font-size: 0.875rem; font-weight: 700; line-height: 1.4;
       white-space: nowrap; overflow: hidden;
     }
-    .pill .bi { font-size: 10px; }
+    .pill .bi { font-size: 0.8em; }
     .pill-day { background: var(--day-bg); color: var(--day-fg); }
     .pill-night { background: var(--night-bg); color: var(--night-fg); }
     .pill-rest { background: var(--rest-bg); color: var(--rest-fg); }
-    .fc-daygrid-day-frame { min-height: 74px; }
+    .fc-daygrid-day-frame { min-height: 88px; }
 
     /* ========== 日详情弹窗（原生 dialog） ========== */
     dialog#dayDialog {
@@ -202,36 +203,40 @@
       border-radius: 20px; border: 1px solid var(--line);
       padding: 20px 18px 16px; box-shadow: 0 18px 50px rgba(8, 15, 30, 0.35);
     }
-    .dlg-date { font-size: 19px; font-weight: 800; }
-    .dlg-lunar { font-size: 13px; color: var(--muted); margin-top: 3px; }
+    .dlg-date { font-size: 1.1875rem; font-weight: 800; }
+    .dlg-lunar { font-size: 0.875rem; color: var(--muted); margin-top: 3px; }
     .dlg-lunar .fest { color: var(--weekend); font-weight: 700; }
     .dlg-shift {
       display: flex; align-items: center; gap: 12px;
       margin-top: 16px; padding: 14px; border-radius: 14px;
     }
     .dlg-shift .bi { font-size: 26px; }
-    .dlg-shift .name { font-size: 17px; font-weight: 800; }
-    .dlg-shift .time { font-size: 12.5px; opacity: 0.8; margin-top: 1px; }
+    .dlg-shift .name { font-size: 1.0625rem; font-weight: 800; }
+    .dlg-shift .time { font-size: 0.875rem; opacity: 0.8; margin-top: 1px; }
     .dlg-shift.s-day { background: var(--day-bg); color: var(--day-fg); }
     .dlg-shift.s-night { background: var(--night-bg); color: var(--night-fg); }
     .dlg-shift.s-rest { background: var(--rest-bg); color: var(--rest-fg); }
     .dlg-tags { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 12px; }
     .dlg-tag {
-      font-size: 11.5px; font-weight: 600; padding: 3px 10px; border-radius: 999px;
+      font-size: 0.8125rem; font-weight: 600; padding: 3px 10px; border-radius: 999px;
       background: var(--surface-2); color: var(--muted); border: 1px solid var(--line);
     }
     .dlg-tag.holiday { background: var(--night-bg); color: var(--night-fg); border-color: transparent; }
     .dlg-tag.work { background: var(--accent-soft); color: var(--accent-deep); border-color: transparent; }
-    .dlg-next { margin-top: 12px; font-size: 12.5px; color: var(--muted); }
+    .dlg-tag.legal {
+      background: light-dark(#fee2e2, rgba(248, 113, 113, 0.18));
+      color: light-dark(#b91c1c, #fca5a5);
+      border-color: transparent; font-weight: 700;
+    }
+    .dlg-next { margin-top: 12px; font-size: 0.875rem; color: var(--muted); }
     .dlg-actions { display: flex; gap: 8px; margin-top: 18px; }
     .dlg-btn {
       flex: 1; border: 1px solid var(--line); background: var(--surface-2); color: var(--text);
-      font-size: 14px; font-weight: 600; padding: 10px 0; border-radius: 12px; cursor: pointer;
+      font-size: 0.9375rem; font-weight: 600; padding: 10px 0; border-radius: 12px; cursor: pointer;
     }
     .dlg-btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
     .dlg-btn:active { transform: scale(0.98); }
 
-    .foot { text-align: center; font-size: 11px; color: var(--muted); margin-top: 14px; opacity: 0.8; }
   </style>
 </head>
 
@@ -239,8 +244,14 @@
   <div class="app">
     <header class="topbar">
       <div class="tb-row tb-row1">
-        <div class="brand"><i class="bi bi-calendar3"></i>班表</div>
+        <div class="brand" aria-hidden="true"><i class="bi bi-calendar3"></i></div>
         <div class="today-label" id="todayLabel"></div>
+        <select class="group-select" id="shiftGroup" aria-label="班次组选择">
+          <option value="A">A班</option>
+          <option value="B">B班</option>
+          <option value="C">C班</option>
+          <option value="D">D班</option>
+        </select>
         <button class="icon-btn" id="themeToggle" type="button" aria-label="切换主题">
           <i class="bi bi-circle-half" id="themeIcon"></i>
         </button>
@@ -251,26 +262,12 @@
         <button class="icon-btn" id="nextMonth" type="button" aria-label="下月"><i class="bi bi-chevron-right"></i></button>
         <button class="today-pill" id="todayBtn" type="button">今天</button>
       </div>
-      <div class="seg" id="segGroup" role="group" aria-label="班次组选择">
-        <button type="button" data-g="A">A班</button>
-        <button type="button" data-g="B">B班</button>
-        <button type="button" data-g="C">C班</button>
-        <button type="button" data-g="D">D班</button>
-      </div>
     </header>
 
     <main>
-      <div class="legend">
-        <span class="chip chip-day"><i class="bi bi-sun-fill"></i>白班 <small>09:00-18:00</small></span>
-        <span class="chip chip-night"><i class="bi bi-moon-fill"></i>夜班 <small>18:00-次日09:00</small></span>
-        <span class="chip chip-rest"><i class="bi bi-cup-hot"></i>休息</span>
-      </div>
-
       <div class="cal-card" id="calWrap">
         <div id="calendar"></div>
       </div>
-
-      <div class="foot">数据本地生成 · 无网络也可查看 · 点击日期看详情，左右滑动换月</div>
     </main>
   </div>
 
@@ -322,13 +319,14 @@
 
       #shiftCache = new Map();
       #lunarCache = new Map();
+      #statutoryCache = new Map();
 
       constructor() {
         const saved = localStorage.getItem("shiftGroup") || "A";
         this.#group = ["A", "B", "C", "D"].includes(saved) ? saved : "A";
 
         document.getElementById("todayLabel").textContent = this.#todayFmt.format(new Date());
-        this.#renderSeg();
+        this.#renderGroup();
         this.#setupEventListeners();
         this.#initCalendar();
       }
@@ -336,10 +334,9 @@
       #getShanghaiDateString = (date) => this.#ymdFmt.format(date);
       #mod = (n, m) => ((n % m) + m) % m;
 
-      #renderSeg() {
-        document.querySelectorAll("#segGroup button").forEach((b) => {
-          b.classList.toggle("active", b.dataset.g === this.#group);
-        });
+      #renderGroup() {
+        const sel = document.getElementById("shiftGroup");
+        if (sel) sel.value = this.#group;
       }
 
       #getShiftForDay = (dateStr) => {
@@ -410,6 +407,45 @@
         return res;
       };
 
+      /* ===== 法定节假日（三倍加班费当天）判定 =====
+         口径：《全国年节及纪念日放假办法》。
+         只标“法定节假日当天”，调休拼出的休息日/补班日不标。
+         2025-01-01 起：除夕计入春节、劳动节 2 天（共 13 天）；之前共 11 天。 */
+      #isChuxi = (ymd) => {
+        const t = new Date(`${ymd}T12:00:00+08:00`);
+        t.setDate(t.getDate() + 1);
+        const tYmd = this.#getShanghaiDateString(t);
+        const [ty, tm, td] = tYmd.split("-").map(Number);
+        const tl = Solar.fromYmd(ty, tm, td).getLunar();
+        return tl.getMonthInChinese?.() === "正" && tl.getDayInChinese?.() === "初一";
+      };
+
+      #isStatutory = (ymd) => {
+        const hit = this.#statutoryCache.get(ymd);
+        if (hit !== undefined) return hit;
+        const [y, m, d] = ymd.split("-").map(Number);
+        const lunar = Solar.fromYmd(y, m, d).getLunar();
+        const lm = lunar.getMonthInChinese?.() ?? "";
+        const ld = lunar.getDayInChinese?.() ?? "";
+        const jq = lunar.getJieQi?.() ?? "";
+
+        let r = false;
+        // 公历固定日
+        if (m === 1 && d === 1) r = true;                 // 元旦
+        else if (m === 10 && d <= 3) r = true;            // 国庆 10/1-10/3
+        else if (m === 5 && d === 1) r = true;            // 劳动节 5/1
+        else if (m === 5 && d === 2 && y >= 2025) r = true; // 2025 起劳动节含 5/2
+        else if (jq === "清明") r = true;                 // 清明＝节气当天
+        // 农历日
+        else if (lm === "正" && ["初一", "初二", "初三"].includes(ld)) r = true; // 春节初一至初三
+        else if (y >= 2025 && this.#isChuxi(ymd)) r = true;           // 2025 起除夕计入（除夕在腊月，须独立判定）
+        else if (lm === "五" && ld === "初五") r = true;              // 端午
+        else if (lm === "八" && ld === "十五") r = true;              // 中秋
+
+        this.#statutoryCache.set(ymd, r);
+        return r;
+      };
+
       #generateEvents = (start, end) => {
         const events = [];
         const msPerDay = 24 * 60 * 60 * 1000;
@@ -466,12 +502,13 @@
             const { sub, kind } = this.#getLunarSub(ymd);
             const dayNum = (arg.dayNumberText ?? "").replace("日", "");
             const subCls = kind === "festival" ? "is-festival" : kind === "work" ? "is-work" : "";
+            const legal = this.#isStatutory(ymd);
             return {
               html: `
                 <div class="day-top-inner">
                   <span class="day-num-chip">${dayNum}</span>
                   <div class="lunar-sub ${subCls}">${sub}</div>
-                </div>`,
+                </div>${legal ? '<span class="legal-badge">法</span>' : ""}`,
             };
           },
 
@@ -539,8 +576,9 @@
         document.getElementById("dlgShiftTime").textContent =
           shift.startTime ? `${shift.startTime} – ${shift.name === "夜班" ? "次日 " : ""}${shift.endTime}` : "全天休息";
 
-        // 标签
+        // 标签（法定节假日＝三倍加班费当天，排最前）
         const tags = [];
+        if (this.#isStatutory(ymd)) tags.push(`<span class="dlg-tag legal">法定节假日 · 加班三倍工资</span>`);
         if (lunar.holidayName && !lunar.isWork) tags.push(`<span class="dlg-tag holiday">${lunar.holidayName}</span>`);
         if (lunar.isWork) tags.push(`<span class="dlg-tag work">补班${lunar.holidayName ? "·" + lunar.holidayName : ""}</span>`);
         document.getElementById("dlgTags").innerHTML = tags.join("");
@@ -561,16 +599,14 @@
         document.getElementById("nextMonth")?.addEventListener("click", () => this.#calendar?.next());
         document.getElementById("todayBtn")?.addEventListener("click", () => this.#calendar?.today());
 
-        document.querySelectorAll("#segGroup button").forEach((b) => {
-          b.addEventListener("click", () => {
-            const g = b.dataset.g;
-            if (!["A", "B", "C", "D"].includes(g) || g === this.#group) return;
-            this.#group = g;
-            localStorage.setItem("shiftGroup", g);
-            this.#shiftCache.clear();
-            this.#renderSeg();
-            this.#calendar?.refetchEvents();
-          });
+        // 班次组：原生选择器（系统弹层，防误触），选择存 localStorage，刷新/重开保留
+        document.getElementById("shiftGroup")?.addEventListener("change", (e) => {
+          const g = e.target.value;
+          if (!["A", "B", "C", "D"].includes(g) || g === this.#group) return;
+          this.#group = g;
+          localStorage.setItem("shiftGroup", g);
+          this.#shiftCache.clear();
+          this.#calendar?.refetchEvents();
         });
 
         document.getElementById("dlgClose")?.addEventListener("click", () => document.getElementById("dayDialog").close());
@@ -663,7 +699,7 @@
   <script>
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", async () => {
-        await navigator.serviceWorker.register("/service-worker.js?v=20261225");
+        await navigator.serviceWorker.register("/service-worker.js?v=20261225b");
         if (!navigator.serviceWorker.controller) {
           navigator.serviceWorker.addEventListener("controllerchange", () => window.location.reload());
         }
