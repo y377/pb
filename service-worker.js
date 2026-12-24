@@ -1,6 +1,6 @@
 /* shift-calendar PWA – Service Worker（自托管依赖，完整离线） */
 
-const VERSION = '20261224'; // 修改 SW 时递增
+const VERSION = '20261225'; // 修改 SW 时递增
 const APP_CACHE = `app-${VERSION}`;
 
 /* ======================
@@ -9,8 +9,9 @@ const APP_CACHE = `app-${VERSION}`;
 const CORE_SHELL = [
   '/',
   '/index.html',
+  '/new.html',
   '/manifest.webmanifest',
-  '/service-worker.js?v=20261224',
+  '/service-worker.js?v=20261225',
   '/icons/icon-192.png',
   '/icons/icon-512.png',
   '/icons/maskable-512.png',
@@ -24,6 +25,11 @@ const CORE_SHELL = [
 const EXTRA_PRECACHE = [
   '/a.html',
   '/b.html',
+  '/vendor/bootstrap6/css/bootstrap.min.css',
+  '/vendor/bootstrap6/js/bootstrap.bundle.min.js',
+  '/vendor/bootstrap-icons2/font/bootstrap-icons.min.css',
+  '/vendor/bootstrap-icons2/font/fonts/bootstrap-icons.woff2?e34853135f9e39acf64315236852cd5a',
+  '/vendor/bootstrap-icons2/font/fonts/bootstrap-icons.woff?e34853135f9e39acf64315236852cd5a',
   '/vendor/bootstrap/css/bootstrap.min.css',
   '/vendor/bootstrap/js/bootstrap.bundle.min.js',
   '/vendor/bootstrap-icons/font/bootstrap-icons.min.css',

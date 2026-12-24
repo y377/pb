@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>班表 · 新版</title>
+  <meta name="theme-color" content="#0d9488" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="班表" />
+  <meta name="description" content="班表新版：Bootstrap 6 重设计，支持完全离线访问" />
+
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="icon" href="/icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon-180.png" />
+
+  <script src="/vendor/lunar/lunar-1.7.8.min.js"></script>
+  <link rel="stylesheet" href="/vendor/bootstrap6/css/bootstrap.min.css" />
+  <link rel="stylesheet" href="/vendor/bootstrap-icons2/font/bootstrap-icons.min.css" />
+  <!-- Bootstrap 6 alpha 的 bundle 是 ESM 格式，必须用 module 加载 -->
+  <script type="module" src="/vendor/bootstrap6/js/bootstrap.bundle.min.js"></script>
+  <script src="/vendor/fullcalendar/index.global.min.js"></script>
+
+  <style>
+    /* ========== 设计变量（light-dark 自动适配主题） ========== */
+    :root {
+      color-scheme: light;
+      --pg: light-dark(#eef2f7, #0b1020);
+      --surface: light-dark(#ffffff, #141b2d);
+      --surface-2: light-dark(#f6f8fb, #1b2438);
+      --text: light-dark(#101828, #e7ecf5);
+      --muted: light-dark(#667085, #98a2b8);
+      --line: light-dark(#e4e9f1, #273147);
+
+      --accent: #0d9488;
+      --accent-deep: light-dark(#0f766e, #14b8a6);
+      --accent-contrast: #ffffff;
+      --accent-soft: light-dark(rgba(13, 148, 136, 0.12), rgba(45, 212, 191, 0.16));
+      --accent-ring: light-dark(rgba(13, 148, 136, 0.45), rgba(45, 212, 191, 0.55));
+
+      --day-bg: light-dark(#fdf0cd, rgba(251, 191, 36, 0.16));
+      --day-fg: light-dark(#92400e, #fcd34d);
+      --night-bg: light-dark(#dfe6fb, rgba(129, 140, 248, 0.20));
+      --night-fg: light-dark(#3730a3, #b3bdfc);
+      --rest-bg: light-dark(#d3f5e3, rgba(52, 211, 153, 0.16));
+      --rest-fg: light-dark(#075e46, #6ee7b7);
+      --weekend: light-dark(#dc2626, #f87171);
+
+      --radius: 16px;
+    }
+    html[data-bs-theme="dark"] { color-scheme: dark; }
+
+    html, body { height: 100%; }
+    body {
+      margin: 0;
+      background: var(--pg);
+      color: var(--text);
+      font-family: var(--bs-body-font-family);
+      -webkit-tap-highlight-color: transparent;
+    }
+    .app { max-width: 720px; margin: 0 auto; }
+
+    /* ========== 顶栏 ========== */
+    .topbar {
+      position: sticky; top: 0; z-index: 50;
+      background: var(--accent);
+      color: var(--accent-contrast);
+      padding: calc(8px + env(safe-area-inset-top)) 14px 10px;
+      border-radius: 0 0 20px 20px;
+      box-shadow: 0 4px 18px rgba(13, 148, 136, 0.28);
+    }
+    .tb-row { display: flex; align-items: center; gap: 8px; }
+    .tb-row1 { justify-content: space-between; }
+    .brand { font-size: 17px; font-weight: 700; letter-spacing: 1px; display: flex; align-items: center; gap: 7px; }
+    .brand .bi { font-size: 18px; }
+    .today-label { font-size: 12px; opacity: 0.85; margin-inline-start: auto; margin-inline-end: 4px; }
+    .icon-btn {
+      border: 0; background: rgba(255, 255, 255, 0.14); color: #fff;
+      width: 36px; height: 36px; border-radius: 12px;
+      display: inline-flex; align-items: center; justify-content: center;
+      font-size: 16px; cursor: pointer; transition: background 0.15s ease, transform 0.1s ease;
+    }
+    .icon-btn:active { transform: scale(0.92); background: rgba(255, 255, 255, 0.26); }
+
+    .tb-row2 { justify-content: space-between; margin-top: 10px; }
+    .month-title { font-size: 18px; font-weight: 700; letter-spacing: 0.5px; }
+    .today-pill {
+      border: 0; background: rgba(255, 255, 255, 0.16); color: #fff;
+      font-size: 12.5px; font-weight: 600; padding: 6px 14px; border-radius: 999px; cursor: pointer;
+    }
+    .today-pill:active { background: rgba(255, 255, 255, 0.3); }
+
+    /* 班次组分段控件 */
+    .seg {
+      display: flex; margin-top: 12px;
+      background: rgba(255, 255, 255, 0.14);
+      border-radius: 12px; padding: 3px; gap: 3px;
+    }
+    .seg button {
+      flex: 1; border: 0; background: transparent; color: rgba(255, 255, 255, 0.82);
+      font-size: 13.5px; font-weight: 600; padding: 7px 0; border-radius: 9px; cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .seg button.active { background: #fff; color: var(--accent-deep); box-shadow: 0 1px 4px rgba(0, 0, 0, 0.15); }
+
+    /* ========== 主体 ========== */
+    main { padding: 12px 12px calc(20px + env(safe-area-inset-bottom)); }
+
+    .legend { display: flex; gap: 8px; flex-wrap: wrap; margin: 2px 2px 10px; }
+    .chip {
+      display: inline-flex; align-items: center; gap: 5px;
+      font-size: 11.5px; font-weight: 600; padding: 4px 10px; border-radius: 999px;
+    }
+    .chip .bi { font-size: 12px; }
+    .chip-day { background: var(--day-bg); color: var(--day-fg); }
+    .chip-night { background: var(--night-bg); color: var(--night-fg); }
+    .chip-rest { background: var(--rest-bg); color: var(--rest-fg); }
+    .chip small { font-weight: 400; opacity: 0.75; }
+
+    .cal-card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 6px 4px 10px;
+      box-shadow: 0 2px 12px rgba(16, 24, 40, 0.05);
+      overflow: hidden;
+    }
+
+    /* ========== FullCalendar 皮肤 ========== */
+    #calendar, #calendar .fc, #calendar .fc-view-harness { width: 100% !important; }
+    #calendar .fc-scrollgrid, #calendar .fc-scrollgrid table,
+    #calendar .fc-col-header, #calendar .fc-col-header table,
+    #calendar .fc-daygrid-body, #calendar .fc-daygrid-body table {
+      width: 100% !important; table-layout: fixed !important;
+    }
+    .fc {
+      --fc-border-color: var(--line);
+      --fc-page-bg-color: transparent;
+      --fc-today-bg-color: transparent;
+      --fc-neutral-bg-color: var(--surface-2);
+      font-size: 13px;
+    }
+    .fc .fc-scrollgrid { border-color: var(--line); }
+    .fc-theme-standard td, .fc-theme-standard th { border-color: var(--line); }
+    .fc-col-header-cell { padding: 7px 0 5px; }
+    .fc-col-header-cell-cushion {
+      font-size: 12px; font-weight: 600; letter-spacing: 1px;
+      color: var(--muted); text-decoration: none;
+    }
+    .fc-col-header-cell.weekend .fc-col-header-cell-cushion { color: var(--weekend); }
+
+    .day-top-inner { display: flex; flex-direction: column; align-items: center; width: 100%; }
+    .fc-daygrid-day { background: transparent !important; }
+    .fc-day-other .fc-daygrid-day-number, .fc-day-other .lunar-sub { opacity: 0.42; }
+    /* FC 自带的外层 <a>：只当容器，圆形芯片在内层 .day-num-chip */
+    .fc-daygrid-day-number {
+      display: block; width: 100%; margin: 0; padding: 3px 0 0;
+      color: var(--text); text-decoration: none;
+      font-size: 13.5px; font-weight: 600;
+    }
+    .day-num-chip {
+      display: block; width: 24px; height: 24px; line-height: 24px; margin: 0 auto;
+      border-radius: 999px; text-align: center; font-weight: 600;
+      transition: transform 0.15s ease;
+    }
+    .lunar-sub { font-size: 9.5px; line-height: 1.25; margin-top: 1px; text-align: center; color: var(--muted); }
+    .lunar-sub.is-festival { color: var(--weekend); font-weight: 600; }
+    .lunar-sub.is-work { color: var(--accent-deep); font-weight: 600; }
+
+    /* 今天 */
+    .fc-day-today { background: var(--accent-soft) !important; }
+    .fc-day-today .day-num-chip {
+      background: var(--accent); color: #fff !important;
+      box-shadow: 0 1px 5px rgba(13, 148, 136, 0.45);
+    }
+    .fc-day-today .lunar-sub { color: var(--accent-deep); font-weight: 600; }
+    .fc-daygrid-day.fc-day-today { box-shadow: inset 0 0 0 1.5px var(--accent-ring); }
+
+    /* 班次药丸 */
+    .fc-event { border: 0 !important; background: transparent !important; box-shadow: none !important; }
+    .pill {
+      display: flex; align-items: center; justify-content: center; gap: 3px;
+      margin: 3px 3px 1px; padding: 2px 4px; border-radius: 999px;
+      font-size: 10.5px; font-weight: 700; line-height: 1.5;
+      white-space: nowrap; overflow: hidden;
+    }
+    .pill .bi { font-size: 10px; }
+    .pill-day { background: var(--day-bg); color: var(--day-fg); }
+    .pill-night { background: var(--night-bg); color: var(--night-fg); }
+    .pill-rest { background: var(--rest-bg); color: var(--rest-fg); }
+    .fc-daygrid-day-frame { min-height: 74px; }
+
+    /* ========== 日详情弹窗（原生 dialog） ========== */
+    dialog#dayDialog {
+      border: 0; padding: 0; background: transparent; max-width: min(92vw, 420px);
+      margin: auto;
+    }
+    dialog#dayDialog::backdrop { background: rgba(8, 15, 30, 0.5); backdrop-filter: blur(3px); }
+    .dlg-card {
+      background: var(--surface); color: var(--text);
+      border-radius: 20px; border: 1px solid var(--line);
+      padding: 20px 18px 16px; box-shadow: 0 18px 50px rgba(8, 15, 30, 0.35);
+    }
+    .dlg-date { font-size: 19px; font-weight: 800; }
+    .dlg-lunar { font-size: 13px; color: var(--muted); margin-top: 3px; }
+    .dlg-lunar .fest { color: var(--weekend); font-weight: 700; }
+    .dlg-shift {
+      display: flex; align-items: center; gap: 12px;
+      margin-top: 16px; padding: 14px; border-radius: 14px;
+    }
+    .dlg-shift .bi { font-size: 26px; }
+    .dlg-shift .name { font-size: 17px; font-weight: 800; }
+    .dlg-shift .time { font-size: 12.5px; opacity: 0.8; margin-top: 1px; }
+    .dlg-shift.s-day { background: var(--day-bg); color: var(--day-fg); }
+    .dlg-shift.s-night { background: var(--night-bg); color: var(--night-fg); }
+    .dlg-shift.s-rest { background: var(--rest-bg); color: var(--rest-fg); }
+    .dlg-tags { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 12px; }
+    .dlg-tag {
+      font-size: 11.5px; font-weight: 600; padding: 3px 10px; border-radius: 999px;
+      background: var(--surface-2); color: var(--muted); border: 1px solid var(--line);
+    }
+    .dlg-tag.holiday { background: var(--night-bg); color: var(--night-fg); border-color: transparent; }
+    .dlg-tag.work { background: var(--accent-soft); color: var(--accent-deep); border-color: transparent; }
+    .dlg-next { margin-top: 12px; font-size: 12.5px; color: var(--muted); }
+    .dlg-actions { display: flex; gap: 8px; margin-top: 18px; }
+    .dlg-btn {
+      flex: 1; border: 1px solid var(--line); background: var(--surface-2); color: var(--text);
+      font-size: 14px; font-weight: 600; padding: 10px 0; border-radius: 12px; cursor: pointer;
+    }
+    .dlg-btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .dlg-btn:active { transform: scale(0.98); }
+
+    .foot { text-align: center; font-size: 11px; color: var(--muted); margin-top: 14px; opacity: 0.8; }
+  </style>
+</head>
+
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="tb-row tb-row1">
+        <div class="brand"><i class="bi bi-calendar3"></i>班表</div>
+        <div class="today-label" id="todayLabel"></div>
+        <button class="icon-btn" id="themeToggle" type="button" aria-label="切换主题">
+          <i class="bi bi-circle-half" id="themeIcon"></i>
+        </button>
+      </div>
+      <div class="tb-row tb-row2">
+        <button class="icon-btn" id="prevMonth" type="button" aria-label="上月"><i class="bi bi-chevron-left"></i></button>
+        <div class="month-title" id="monthTitle">――</div>
+        <button class="icon-btn" id="nextMonth" type="button" aria-label="下月"><i class="bi bi-chevron-right"></i></button>
+        <button class="today-pill" id="todayBtn" type="button">今天</button>
+      </div>
+      <div class="seg" id="segGroup" role="group" aria-label="班次组选择">
+        <button type="button" data-g="A">A班</button>
+        <button type="button" data-g="B">B班</button>
+        <button type="button" data-g="C">C班</button>
+        <button type="button" data-g="D">D班</button>
+      </div>
+    </header>
+
+    <main>
+      <div class="legend">
+        <span class="chip chip-day"><i class="bi bi-sun-fill"></i>白班 <small>09:00-18:00</small></span>
+        <span class="chip chip-night"><i class="bi bi-moon-fill"></i>夜班 <small>18:00-次日09:00</small></span>
+        <span class="chip chip-rest"><i class="bi bi-cup-hot"></i>休息</span>
+      </div>
+
+      <div class="cal-card" id="calWrap">
+        <div id="calendar"></div>
+      </div>
+
+      <div class="foot">数据本地生成 · 无网络也可查看 · 点击日期看详情，左右滑动换月</div>
+    </main>
+  </div>
+
+  <dialog id="dayDialog">
+    <div class="dlg-card">
+      <div class="dlg-date" id="dlgDate"></div>
+      <div class="dlg-lunar" id="dlgLunar"></div>
+      <div class="dlg-shift" id="dlgShift">
+        <i class="bi" id="dlgShiftIcon"></i>
+        <div>
+          <div class="name" id="dlgShiftName"></div>
+          <div class="time" id="dlgShiftTime"></div>
+        </div>
+      </div>
+      <div class="dlg-tags" id="dlgTags"></div>
+      <div class="dlg-next" id="dlgNext"></div>
+      <div class="dlg-actions">
+        <button class="dlg-btn" type="button" id="dlgClose">关闭</button>
+        <button class="dlg-btn primary" type="button" id="dlgToday">回到今天</button>
+      </div>
+    </div>
+  </dialog>
+
+  <script>
+    class ShiftCalendarNew {
+      #calendar = null;
+      #group = "A";
+
+      #baseDateStr = "2026-01-01";
+      #baseIndexByGroup = { A: 0, B: 1, C: 2, D: 3 };
+
+      // 与旧版完全一致的排班模型：4 天一轮
+      #shiftTypes = [
+        { icon: "bi-sun-fill", name: "白班", startTime: "09:00", endTime: "18:00", cls: "day" },
+        { icon: "bi-moon-fill", name: "夜班", startTime: "18:00", endTime: "09:00", cls: "night" },
+        { icon: "bi-cup-hot", name: "休息", cls: "rest" },
+        { icon: "bi-cup-hot-fill", name: "休息", cls: "rest" },
+      ];
+
+      #ymdFmt = new Intl.DateTimeFormat("en-CA", {
+        timeZone: "Asia/Shanghai", year: "numeric", month: "2-digit", day: "2-digit",
+      });
+      #todayFmt = new Intl.DateTimeFormat("zh-CN", {
+        timeZone: "Asia/Shanghai", month: "long", day: "numeric", weekday: "short",
+      });
+      #fullFmt = new Intl.DateTimeFormat("zh-CN", {
+        timeZone: "Asia/Shanghai", year: "numeric", month: "long", day: "numeric", weekday: "long",
+      });
+
+      #shiftCache = new Map();
+      #lunarCache = new Map();
+
+      constructor() {
+        const saved = localStorage.getItem("shiftGroup") || "A";
+        this.#group = ["A", "B", "C", "D"].includes(saved) ? saved : "A";
+
+        document.getElementById("todayLabel").textContent = this.#todayFmt.format(new Date());
+        this.#renderSeg();
+        this.#setupEventListeners();
+        this.#initCalendar();
+      }
+
+      #getShanghaiDateString = (date) => this.#ymdFmt.format(date);
+      #mod = (n, m) => ((n % m) + m) % m;
+
+      #renderSeg() {
+        document.querySelectorAll("#segGroup button").forEach((b) => {
+          b.classList.toggle("active", b.dataset.g === this.#group);
+        });
+      }
+
+      #getShiftForDay = (dateStr) => {
+        const key = `${this.#group}|${dateStr}`;
+        const hit = this.#shiftCache.get(key);
+        if (hit) return hit;
+
+        const msPerDay = 24 * 60 * 60 * 1000;
+        const baseDate = new Date(`${this.#baseDateStr}T00:00:00+08:00`);
+        const d = new Date(`${dateStr}T00:00:00+08:00`);
+        const diffDays = Math.floor((d - baseDate) / msPerDay);
+        const baseIndex = this.#baseIndexByGroup[this.#group] ?? 0;
+        const cycleIndex = this.#mod(diffDays + baseIndex, 4);
+        const res = { ...this.#shiftTypes[cycleIndex], cycleIndex };
+
+        this.#shiftCache.set(key, res);
+        return res;
+      };
+
+      #addDaysShanghai = (dateStr, days) => {
+        const msPerDay = 24 * 60 * 60 * 1000;
+        const d = new Date(`${dateStr}T00:00:00+08:00`);
+        d.setTime(d.getTime() + days * msPerDay);
+        return this.#getShanghaiDateString(d);
+      };
+
+      // 农历/节气/节日/法定（与旧版同口径）
+      #getLunarSub = (ymd) => {
+        const hit = this.#lunarCache.get(ymd);
+        if (hit) return hit;
+
+        const [y, m, d] = ymd.split("-").map(Number);
+        const solar = Solar.fromYmd(y, m, d);
+        const lunar = solar.getLunar();
+
+        const dayText = lunar.getDayInChinese?.() ?? "";
+        let lunarText = dayText;
+        if (lunarText === "初一") lunarText = `${lunar.getMonthInChinese?.() ?? ""}月`;
+
+        const festivals = lunar.getFestivals?.() ?? [];
+        const jieqi = lunar.getJieQi?.() ?? "";
+
+        const tomorrow = new Date(`${ymd}T12:00:00+08:00`);
+        tomorrow.setDate(tomorrow.getDate() + 1);
+        const tYmd = this.#getShanghaiDateString(tomorrow);
+        const [ty, tm, td] = tYmd.split("-").map(Number);
+        const tLunar = Solar.fromYmd(ty, tm, td).getLunar();
+        const isChuxi =
+          tLunar.getMonthInChinese?.() === "正" && tLunar.getDayInChinese?.() === "初一";
+
+        const h = HolidayUtil.getHoliday(ymd);
+        const isWork = h ? h.isWork?.() ?? h.work ?? false : false;
+        const holidayName = h ? h.getName?.() ?? h.name ?? "" : "";
+        const legalTag = h ? (isWork ? "补班" : holidayName) : "";
+
+        let sub = "";
+        let kind = "normal"; // normal | festival | work
+        if (isChuxi) { sub = "除夕"; kind = "festival"; }
+        else if (festivals.length) { sub = festivals[0]; kind = "festival"; }
+        else if (jieqi) { sub = jieqi; kind = "festival"; }
+        else if (legalTag) { sub = legalTag; kind = isWork ? "work" : "festival"; }
+        else sub = lunarText;
+
+        if (typeof sub === "string" && sub.endsWith("节") && sub !== "春节") sub = sub.slice(0, -1);
+
+        const res = { sub, kind, lunarText, dayText, lunarMonth: lunar.getMonthInChinese?.() ?? "", holidayName, isWork };
+        this.#lunarCache.set(ymd, res);
+        return res;
+      };
+
+      #generateEvents = (start, end) => {
+        const events = [];
+        const msPerDay = 24 * 60 * 60 * 1000;
+        const startStr = this.#getShanghaiDateString(start);
+        const endStr = this.#getShanghaiDateString(end);
+
+        let cur = new Date(`${startStr}T00:00:00+08:00`);
+        const endD = new Date(`${endStr}T00:00:00+08:00`);
+        while (cur < endD) {
+          const dayStr = this.#getShanghaiDateString(cur);
+          const shift = this.#getShiftForDay(dayStr);
+          events.push({
+            title: shift.name,
+            start: dayStr,
+            allDay: true,
+            backgroundColor: "transparent",
+            borderColor: "transparent",
+            textColor: "inherit",
+            classNames: [`pill-${shift.cls}`],
+            extendedProps: { icon: shift.icon, shiftType: shift.name, cls: shift.cls },
+          });
+          cur.setTime(cur.getTime() + msPerDay);
+        }
+        return events;
+      };
+
+      #initCalendar() {
+        const calendarEl = document.getElementById("calendar");
+
+        this.#calendar = new FullCalendar.Calendar(calendarEl, {
+          initialView: "dayGridMonth",
+          timeZone: "Asia/Shanghai",
+          initialDate: new Date(),
+          headerToolbar: false,
+          locale: "zh-cn",
+          firstDay: 1,
+          height: "auto",
+          fixedWeekCount: false,
+          showNonCurrentDates: true,
+          dayMaxEvents: false,
+          moreLinkText: "更多",
+          noEventsText: "暂无排班",
+          eventDisplay: "block",
+          displayEventTime: false,
+
+          dayHeaderDidMount: (arg) => {
+            const isWeekend = arg.dow === 0 || arg.dow === 6;
+            arg.el.classList.toggle("weekend", isWeekend);
+          },
+
+          // 日期格顶部：数字 + 农历/节气/节日（只替换 top 区，事件容器不动）
+          dayCellContent: (arg) => {
+            const ymd = this.#getShanghaiDateString(arg.date);
+            const { sub, kind } = this.#getLunarSub(ymd);
+            const dayNum = (arg.dayNumberText ?? "").replace("日", "");
+            const subCls = kind === "festival" ? "is-festival" : kind === "work" ? "is-work" : "";
+            return {
+              html: `
+                <div class="day-top-inner">
+                  <span class="day-num-chip">${dayNum}</span>
+                  <div class="lunar-sub ${subCls}">${sub}</div>
+                </div>`,
+            };
+          },
+
+          events: (info, successCallback) => {
+            successCallback(this.#generateEvents(info.start, info.end));
+          },
+
+          eventContent: (arg) => {
+            const { icon, shiftType, cls } = arg.event.extendedProps ?? {};
+            return {
+              html: `<div class="pill pill-${cls ?? "rest"}"><i class="bi ${icon ?? ""}"></i><span>${shiftType ?? arg.event.title}</span></div>`,
+            };
+          },
+
+          eventDidMount: (info) => {
+            info.el.style.border = "none";
+            info.el.style.background = "transparent";
+            info.el.style.boxShadow = "none";
+          },
+
+          // FullCalendar 6 用 dateClick（dayClick 已移除）
+          dateClick: (arg) => {
+            this.#openDialog(this.#getShanghaiDateString(arg.date));
+          },
+
+          // 点班次药丸同样打开当天详情
+          eventClick: (arg) => {
+            arg.jsEvent?.preventDefault?.();
+            this.#openDialog(this.#getShanghaiDateString(arg.event.start));
+          },
+
+          datesSet: (arg) => {
+            const d = arg.view?.currentStart ?? arg.start;
+            document.getElementById("monthTitle").textContent = `${d.getFullYear()}年${d.getMonth() + 1}月`;
+          },
+        });
+
+        this.#calendar.render();
+        this.#setupSwipe();
+      }
+
+      /* ===== 日详情弹窗 ===== */
+      #openDialog(ymd) {
+        const dlg = document.getElementById("dayDialog");
+        const shift = this.#getShiftForDay(ymd);
+        const lunar = this.#getLunarSub(ymd);
+        const [y, m, d] = ymd.split("-").map(Number);
+        const date = new Date(`${ymd}T12:00:00+08:00`);
+
+        document.getElementById("dlgDate").textContent =
+          `${y}年${m}月${d}日 · ${this.#fullFmt.format(date).split("星期").pop() ? "星期" + this.#fullFmt.format(date).split("星期").pop() : ""}`;
+
+        // 农历行：农历X月XX + 节日优先
+        const lunarLine = `农历${lunar.lunarMonth}月${lunar.dayText}`;
+        const isSpecial = lunar.kind !== "normal";
+        document.getElementById("dlgLunar").innerHTML = isSpecial
+          ? `<span class="fest">${lunar.sub}</span> · ${lunarLine}`
+          : lunarLine;
+
+        const shiftEl = document.getElementById("dlgShift");
+        shiftEl.className = `dlg-shift s-${shift.cls}`;
+        document.getElementById("dlgShiftIcon").className = `bi ${shift.icon}`;
+        document.getElementById("dlgShiftName").textContent =
+          `${this.#group}组 · ${shift.name}`;
+        document.getElementById("dlgShiftTime").textContent =
+          shift.startTime ? `${shift.startTime} – ${shift.name === "夜班" ? "次日 " : ""}${shift.endTime}` : "全天休息";
+
+        // 标签
+        const tags = [];
+        if (lunar.holidayName && !lunar.isWork) tags.push(`<span class="dlg-tag holiday">${lunar.holidayName}</span>`);
+        if (lunar.isWork) tags.push(`<span class="dlg-tag work">补班${lunar.holidayName ? "·" + lunar.holidayName : ""}</span>`);
+        document.getElementById("dlgTags").innerHTML = tags.join("");
+
+        // 明日预览
+        const nextYmd = this.#addDaysShanghai(ymd, 1);
+        const next = this.#getShiftForDay(nextYmd);
+        document.getElementById("dlgNext").textContent =
+          `明日（${nextYmd.slice(5).replace("-", "/")}）：${next.name}${next.startTime ? " " + next.startTime + "–" + next.endTime : ""}`;
+
+        if (typeof dlg.showModal === "function") dlg.showModal();
+        else dlg.setAttribute("open", "");
+      }
+
+      /* ===== 交互 ===== */
+      #setupEventListeners() {
+        document.getElementById("prevMonth")?.addEventListener("click", () => this.#calendar?.prev());
+        document.getElementById("nextMonth")?.addEventListener("click", () => this.#calendar?.next());
+        document.getElementById("todayBtn")?.addEventListener("click", () => this.#calendar?.today());
+
+        document.querySelectorAll("#segGroup button").forEach((b) => {
+          b.addEventListener("click", () => {
+            const g = b.dataset.g;
+            if (!["A", "B", "C", "D"].includes(g) || g === this.#group) return;
+            this.#group = g;
+            localStorage.setItem("shiftGroup", g);
+            this.#shiftCache.clear();
+            this.#renderSeg();
+            this.#calendar?.refetchEvents();
+          });
+        });
+
+        document.getElementById("dlgClose")?.addEventListener("click", () => document.getElementById("dayDialog").close());
+        document.getElementById("dlgToday")?.addEventListener("click", () => {
+          document.getElementById("dayDialog").close();
+          this.#calendar?.today();
+        });
+        // 点背景关闭
+        document.getElementById("dayDialog")?.addEventListener("click", (e) => {
+          if (e.target === e.currentTarget) e.currentTarget.close();
+        });
+
+        document.addEventListener("keydown", (e) => {
+          if (document.getElementById("dayDialog")?.open) return;
+          if (e.key === "ArrowLeft") this.#calendar?.prev();
+          if (e.key === "ArrowRight") this.#calendar?.next();
+          if (e.key === "Home") this.#calendar?.today();
+        });
+      }
+
+      // 移动端左右滑动换月
+      #setupSwipe() {
+        const el = document.getElementById("calWrap");
+        let sx = 0, sy = 0, tracking = false;
+        el.addEventListener("touchstart", (e) => {
+          if (e.touches.length !== 1) return;
+          tracking = true;
+          sx = e.touches[0].clientX;
+          sy = e.touches[0].clientY;
+        }, { passive: true });
+        el.addEventListener("touchend", (e) => {
+          if (!tracking) return;
+          tracking = false;
+          const t = e.changedTouches[0];
+          const dx = t.clientX - sx;
+          const dy = t.clientY - sy;
+          if (Math.abs(dx) > 55 && Math.abs(dy) < 45) {
+            if (dx > 0) this.#calendar?.prev();
+            else this.#calendar?.next();
+          }
+        }, { passive: true });
+      }
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+      window.shiftCalendar = new ShiftCalendarNew();
+    });
+  </script>
+
+  <script>
+    (() => {
+      "use strict";
+      const themeKey = "theme"; // 与旧版共用，主题状态跨页同步
+      const getStoredTheme = () => localStorage.getItem(themeKey);
+      const setStoredTheme = (t) => localStorage.setItem(themeKey, t);
+      const resolveAuto = () =>
+        window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+
+      const setTheme = (theme) => {
+        const real = theme === "auto" ? resolveAuto() : theme;
+        document.documentElement.setAttribute("data-bs-theme", real);
+        const icon = document.getElementById("themeIcon");
+        const btn = document.getElementById("themeToggle");
+        if (icon) {
+          icon.className = `bi ${theme === "auto" ? "bi-circle-half" : theme === "dark" ? "bi-sun" : "bi-moon-stars"}`;
+        }
+        if (btn) {
+          btn.title = btn.ariaLabel =
+            theme === "auto" ? "主题：跟随系统" : theme === "dark" ? "主题：暗色" : "主题：亮色";
+        }
+        // 同步状态栏颜色（PWA standalone 下 Chrome 读取 meta theme-color）
+        const meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) meta.content = real === "dark" ? "#0b1020" : "#0d9488";
+      };
+
+      setTheme(getStoredTheme() || "auto");
+      window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
+        const stored = getStoredTheme();
+        if (!stored || stored === "auto") setTheme("auto");
+      });
+      document.getElementById("themeToggle")?.addEventListener("click", () => {
+        const cur = getStoredTheme() || "auto";
+        const next = cur === "auto" ? "light" : cur === "light" ? "dark" : "auto";
+        setStoredTheme(next);
+        setTheme(next);
+      });
+    })();
+  </script>
+
+  <script>
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", async () => {
+        await navigator.serviceWorker.register("/service-worker.js?v=20261225");
+        if (!navigator.serviceWorker.controller) {
+          navigator.serviceWorker.addEventListener("controllerchange", () => window.location.reload());
+        }
+      });
+    }
+  </script>
+</body>
+</html>
