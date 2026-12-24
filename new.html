@@ -626,25 +626,48 @@
       }
 
       // 移动端左右滑动换月
+      // 注意：不能只听 touchstart/touchend。手指带一点竖向分量时浏览器会先把
+      // 手势接管成竖向滚动并吞掉 touchend（真机上表现为“滑不走”）。
+      // 这里在 touchmove 里判定横向意图后立即 preventDefault 锁住手势，
+      // 并在 touchcancel 时用最后位移补判，保证换月手势不丢。
       #setupSwipe() {
         const el = document.getElementById("calWrap");
-        let sx = 0, sy = 0, tracking = false;
+        let sx = 0, sy = 0, tracking = false, horiz = false, lastDx = 0, lastDy = 0;
         el.addEventListener("touchstart", (e) => {
-          if (e.touches.length !== 1) return;
-          tracking = true;
-          sx = e.touches[0].clientX;
-          sy = e.touches[0].clientY;
+          if (e.touches.length !== 1) { tracking = false; return; }
+          tracking = true; horiz = false;
+          lastDx = 0; lastDy = 0;
+          sx = e.touches[0].clientX; sy = e.touches[0].clientY;
         }, { passive: true });
-        el.addEventListener("touchend", (e) => {
-          if (!tracking) return;
+        el.addEventListener("touchmove", (e) => {
+          if (!tracking || e.touches.length !== 1) return;
+          const dx = e.touches[0].clientX - sx;
+          const dy = e.touches[0].clientY - sy;
+          lastDx = dx; lastDy = dy;
+          if (!horiz && Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy)) horiz = true;
+          if (horiz) e.preventDefault(); // 非 passive 才生效：横向意图一旦成立就锁住，防浏览器转滚动吞手势
+        }, { passive: false });
+        const finish = (t) => {
+          if (!tracking || !t) { tracking = false; return; }
           tracking = false;
-          const t = e.changedTouches[0];
           const dx = t.clientX - sx;
           const dy = t.clientY - sy;
           if (Math.abs(dx) > 55 && Math.abs(dy) < 45) {
             if (dx > 0) this.#calendar?.prev();
             else this.#calendar?.next();
           }
+          horiz = false;
+        };
+        el.addEventListener("touchend", (e) => finish(e.changedTouches[0]), { passive: true });
+        el.addEventListener("touchcancel", (e) => {
+          // 手势被浏览器接管（竖向滚动）时 touchend 不来；横向意图已成立的补判换月
+          const dx = lastDx, dy = lastDy;
+          tracking = false;
+          if (horiz && Math.abs(dx) > 55 && Math.abs(dy) < 45) {
+            if (dx > 0) this.#calendar?.prev();
+            else this.#calendar?.next();
+          }
+          horiz = false;
         }, { passive: true });
       }
     }
@@ -697,7 +720,7 @@
   <script>
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", async () => {
-        await navigator.serviceWorker.register("/service-worker.js?v=20261225d");
+        await navigator.serviceWorker.register("/service-worker.js?v=20261225e");
         if (!navigator.serviceWorker.controller) {
           navigator.serviceWorker.addEventListener("controllerchange", () => window.location.reload());
         }

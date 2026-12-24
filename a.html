@@ -437,7 +437,7 @@
   <script>
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", async () => {
-        await navigator.serviceWorker.register("/service-worker.js?v=20261225d");
+        await navigator.serviceWorker.register("/service-worker.js?v=20261225e");
         if (!navigator.serviceWorker.controller) {
           navigator.serviceWorker.addEventListener("controllerchange", () => window.location.reload());
         }

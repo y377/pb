@@ -1,6 +1,6 @@
 /* shift-calendar PWA – Service Worker（自托管依赖，完整离线） */
 
-const VERSION = '20261225d'; // 修改 SW 时递增
+const VERSION = '20261225e'; // 修改 SW 时递增
 const APP_CACHE = `app-${VERSION}`;
 
 /* ======================
@@ -11,7 +11,7 @@ const CORE_SHELL = [
   '/index.html',
   '/new.html',
   '/manifest.webmanifest',
-  '/service-worker.js?v=20261225d',
+  '/service-worker.js?v=20261225e',
   '/icons/icon-192.png',
   '/icons/icon-512.png',
   '/icons/maskable-512.png',
