@@ -110,7 +110,7 @@
     .group-select option { color: #101828; background: #fff; }
 
     /* ========== 主体 ========== */
-    main { padding: 6px 0 calc(10px + env(safe-area-inset-bottom)); }
+    main { padding: 0 0 calc(10px + env(safe-area-inset-bottom)); } /* 周几行直接触顶：去掉顶栏和日历之间的缝隙（亮色下缝里露底色很难看） */
 
     .cal-card {
       background: var(--surface);
@@ -723,7 +723,7 @@
   <script>
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", async () => {
-        await navigator.serviceWorker.register("/service-worker.js?v=20261225g");
+        await navigator.serviceWorker.register("/service-worker.js?v=20261225h");
         if (!navigator.serviceWorker.controller) {
           navigator.serviceWorker.addEventListener("controllerchange", () => window.location.reload());
         }
