@@ -1,6 +1,6 @@
 /* shift-calendar PWA – Service Worker（自托管依赖，完整离线） */
 
-const VERSION = '20261225b'; // 修改 SW 时递增
+const VERSION = '20261225c'; // 修改 SW 时递增
 const APP_CACHE = `app-${VERSION}`;
 
 /* ======================
@@ -11,7 +11,7 @@ const CORE_SHELL = [
   '/index.html',
   '/new.html',
   '/manifest.webmanifest',
-  '/service-worker.js?v=20261225b',
+  '/service-worker.js?v=20261225c',
   '/icons/icon-192.png',
   '/icons/icon-512.png',
   '/icons/maskable-512.png',
@@ -97,7 +97,8 @@ self.addEventListener('fetch', (event) => {
   if (req.mode === 'navigate') {
     event.respondWith((async () => {
       try {
-        const fresh = await fetch(req);
+        // cache:'reload' 绕过浏览器 HTTP 缓存（源站 max-age=600 会导致重载拿到旧页）
+        const fresh = await fetch(req, { cache: 'reload' });
         const cache = await caches.open(APP_CACHE);
         await cache.put(req, fresh.clone());
         return fresh;

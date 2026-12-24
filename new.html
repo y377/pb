@@ -104,7 +104,7 @@
     .group-select option { color: #101828; background: #fff; }
 
     /* ========== 主体 ========== */
-    main { padding: 12px 12px calc(20px + env(safe-area-inset-bottom)); }
+    main { padding: 10px 8px calc(20px + env(safe-area-inset-bottom)); }
 
     .cal-card {
       background: var(--surface);
@@ -142,11 +142,12 @@
     .day-top-inner {
       display: flex; flex-direction: column; align-items: center;
       width: 100%; gap: 1px;
+      padding-top: 18px; /* 给右上角法定角标留出独立横带，避免压住日期数字 */
     }
     /* 法定节假日角标（三倍加班费当天） */
     .fc-daygrid-day { position: relative; }
     .legal-badge {
-      position: absolute; top: 3px; right: 4px;
+      position: absolute; top: 2px; right: 4px;
       background: #dc2626; color: #fff;
       font-size: 0.6875rem; font-weight: 700; line-height: 1.4;
       padding: 0 3px; border-radius: 5px;
@@ -186,7 +187,6 @@
       font-size: 0.875rem; font-weight: 700; line-height: 1.4;
       white-space: nowrap; overflow: hidden;
     }
-    .pill .bi { font-size: 0.8em; }
     .pill-day { background: var(--day-bg); color: var(--day-fg); }
     .pill-night { background: var(--night-bg); color: var(--night-fg); }
     .pill-rest { background: var(--rest-bg); color: var(--rest-fg); }
@@ -519,7 +519,7 @@
           eventContent: (arg) => {
             const { icon, shiftType, cls } = arg.event.extendedProps ?? {};
             return {
-              html: `<div class="pill pill-${cls ?? "rest"}"><i class="bi ${icon ?? ""}"></i><span>${shiftType ?? arg.event.title}</span></div>`,
+              html: `<div class="pill pill-${cls ?? "rest"}"><span>${shiftType ?? arg.event.title}</span></div>`,
             };
           },
 
@@ -699,7 +699,7 @@
   <script>
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", async () => {
-        await navigator.serviceWorker.register("/service-worker.js?v=20261225b");
+        await navigator.serviceWorker.register("/service-worker.js?v=20261225c");
         if (!navigator.serviceWorker.controller) {
           navigator.serviceWorker.addEventListener("controllerchange", () => window.location.reload());
         }
