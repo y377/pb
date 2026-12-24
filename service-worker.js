@@ -10,7 +10,7 @@ const CORE_SHELL = [
   '/',
   '/index.html',
   '/manifest.webmanifest',
-  '/service-worker.js',
+  '/service-worker.js?v=20261224',
   '/icons/icon-192.png',
   '/icons/icon-512.png',
   '/icons/maskable-512.png',
