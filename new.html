@@ -51,7 +51,8 @@
     }
     html[data-bs-theme="dark"] { color-scheme: dark; }
 
-    html, body { height: 100%; }
+    html { overscroll-behavior-y: none; } /* 关掉滚动边缘回弹/链式滚动，减少滑动抖动感 */
+    #calWrap { touch-action: pan-y; } /* 纵向滚动交还浏览器原生，横向滑动归换月手势 */
     body {
       margin: 0;
       background: var(--pg);
@@ -483,7 +484,8 @@
           locale: "zh-cn",
           firstDay: 1,
           height: "auto",
-          fixedWeekCount: false,
+          // 恒定 6 行：避免 5/6 行月份切换时页面高度突变、滚动位置被夹带（手机滑动抖动感的主因）
+          fixedWeekCount: true,
           showNonCurrentDates: true,
           dayMaxEvents: false,
           moreLinkText: "更多",
